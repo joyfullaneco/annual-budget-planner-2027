@@ -130,11 +130,21 @@ td input,td select{padding:5px 7px;font-size:12.5px}
 .datepill span{font-size:10px;font-weight:800;color:var(--terra);text-transform:uppercase}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal .hd{font-size:11px;font-weight:800;color:var(--muted);text-align:center;padding:3px 0;text-transform:uppercase}
-.cal .day{min-height:96px;border:1px solid var(--line);border-radius:10px;padding:5px;background:#fff;font-size:11px;min-width:0;overflow:hidden}
+.cal .day{min-height:118px;border:1px solid var(--line);border-radius:10px;padding:5px;background:#fff;font-size:11px;min-width:0;overflow:hidden}
 .cal .day.out{background:transparent;border-color:transparent}
 .cal .day.today{border:2px solid var(--terra)}
 .cal .day .n{font-weight:800;font-size:12px;display:flex;justify-content:space-between}
-.ev{display:block;border-radius:6px;padding:1px 5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:10.5px}
+.ev{display:flex;flex-direction:column;align-items:stretch;gap:0;border-radius:6px;padding:1px 5px;margin-top:3px;font-weight:700;font-size:10.5px;line-height:1.25;min-width:0}
+.ev .en{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+.ev .ea{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800;opacity:.9}
+.cal .day.click{cursor:pointer}
+.cal .day .more{display:block;font-size:10px;font-weight:700;margin-top:2px}
+.cal .dots{display:none}
+.cal .dots i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.cal .dots i.in{background:var(--terra)}
+.cal .dots i.bill{background:var(--amber)}
+.cal .dots i.tx{background:var(--char)}
+.cal .dots .dc{font-size:9px;font-weight:800;color:var(--muted)}
 .ev.in{background:var(--terra);color:#fff}
 .ev.bill{background:var(--amber-l);color:#7A4510}
 .ev.bill.paid{background:var(--apricot-l);color:var(--terra-d);text-decoration:line-through}
@@ -201,6 +211,12 @@ svg text{font-family:inherit}
  .mobnav .ic{font-size:18px}
  .cal .day{min-height:58px;padding:3px}
  .ev{font-size:9px;padding:0 3px}
+ @media (max-width:640px){
+  .cal{gap:3px}
+  .cal .day{min-height:46px;padding:3px 2px}
+  .cal .day .ev,.cal .day .more{display:none}
+  .cal .dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:5px}
+ }
  .hide-m{display:none!important}
  .top .chip.cur{display:none}
  .top button[data-action=help]{font-size:0;padding:6px 10px}
@@ -322,7 +338,7 @@ function blankState(){
 }
 function catByName(name,group){return S.categories.find(c=>c.name===name&&(!group||c.group===group))}
 function sampleState(){
- const s=blankState();s.demo=true;s.settings.demoAsOf='2027-03-18';s.settings.payAnchor='2027-01-01';
+ const s=blankState();s.demo=true;s.settings.demoAsOf='2027-12-31';s.settings.payAnchor='2027-01-01';
  s.people=[{id:'p1',name:'Alex'},{id:'p2',name:'Sam'},{id:'p3',name:'Jordan'}];
  const C=(n,g)=>{const c=s.categories.find(x=>x.name===n&&(!g||x.group===g));return c?c.id:s.categories[0].id};
  s.accounts=[
@@ -377,12 +393,11 @@ function sampleState(){
   ['Kids & Family','School Supplies',12,55,'a1','need',['p3']],
   ['Miscellaneous','Household Items',8,34,'a2','want',['']]
  ];
- const ref='2027-03-18';
+ // Sample household covers the whole of 2027 so every month has realistic sample activity.
  for(let m=0;m<12;m++){
   const dim=daysIn(2027,m);
   for(let d=1;d<=dim;d++){
-   const date=iso(2027,m,d);if(date>ref)continue;
-   
+   const date=iso(2027,m,d);
    const n=rnd()<0.06?0:(rnd()<0.55?1:(rnd()<0.85?2:3));
    for(let k=0;k<n;k++){
     const it=items[Math.floor(rnd()*items.length)];
@@ -393,6 +408,8 @@ function sampleState(){
    if(d===15&&m%3===1){s.transactions.push({id:uid(),date,desc:'Freelance Design Project',amount:240,type:'income',accountId:'a1',personId:'p2',categoryId:C('Side Income','income'),tag:'income',note:''})}
   }
  }
+ // monthly cash withdrawal keeps the sample Cash Wallet positive all year
+ for(let m=0;m<12;m++){s.transactions.push({id:uid(),date:iso(2027,m,1),desc:'Cash Withdrawal (ATM)',amount:250,type:'transfer',accountId:'a1',toAccountId:'a2',personId:'',categoryId:'',tag:'',note:''})}
  // fix categories for groceries etc (they are bills group)
  s.transactions.forEach(t=>{ if(!t.categoryId) t.categoryId=s.categories[0].id; });
  s.sinking=[
@@ -417,7 +434,9 @@ function sampleState(){
   {id:uid(),name:'No Takeout Weekdays',icon:'🥡',entries:[{date:'2027-01-06',amount:18},{date:'2027-01-13',amount:22},{date:'2027-01-20',amount:16}]},
   {id:uid(),name:'Round-Up Savings',icon:'🪙',entries:[{date:'2027-01-31',amount:34.2}]}
  ];
+ const ref='2027-12-31';
  const ns={};[3,4,6,9,10,11,13,16,17,18,20,23,24,25,27].forEach(d=>ns[iso(2027,0,d)]=true);[1,2,3,6,7,8,10,13,14].forEach(d=>{if(iso(2027,1,d)<=ref)ns[iso(2027,1,d)]=true});[2,3,5,6,7,9,10,12,13,14,16,17].forEach(d=>{if(iso(2027,2,d)<=ref)ns[iso(2027,2,d)]=true});
+ for(let m=3;m<12;m++){const dim=daysIn(2027,m);for(let d=1;d<=dim;d++){const ds=iso(2027,m,d);if(((d*7+m*3)%5)<2)ns[ds]=true}}
  s.challenges.nospend=ns;
  s.networth.manual=[
   {id:uid(),name:'Home (estimated value)',kind:'asset',value:285000},
@@ -555,9 +574,11 @@ function actualByCat(cid,m){return sum(actualEvents().filter(e=>e.categoryId===c
 function accountBalance(a,upto){
  let b=num(a.opening);const credit=a.type==='credit';
  const lim=upto||refDate();
+ const since=S.balanceSince||'';
  const apply=(accId,delta)=>{if(accId!==a.id)return;b+=credit?-delta:delta};
  actualEventsAll().forEach(e=>{
   if(e.date>lim)return;
+  if(since&&e.date<=since)return; // already included in the opening balance carried by Start Next Year
   if(e.kind==='income'){apply(e.accountId,e.amount)}
   else if(e.kind==='transfer'){apply(e.accountId,-e.amount);if(e.toAccountId){const t=acct(e.toAccountId);if(t&&t.id===a.id)b+=t.type==='credit'?-e.amount:e.amount}}
   else{
@@ -1119,9 +1140,11 @@ VIEWS.calendar=()=>{
  let h='<div class="cal">'+dows.map(d=>'<div class="hd">'+d+'</div>').join('');
  for(let i=0;i<first;i++)h+='<div class="day out"></div>';
  for(let d=1;d<=dim;d++){const ds=iso(y,m,d);const evs=[];
-  occ.filter(o=>o.date===ds).forEach(o=>evs.push('<span class="ev '+(o.group==='income'?'in':'bill'+(o.paid?' paid':''))+'" title="'+esc(o.name)+'">'+(o.group==='income'?'+':'')+esc(o.name)+' '+moneyK(o.amount)+'</span>'));
-  tx.filter(t=>t.date===ds).forEach(t=>evs.push('<span class="ev tx" title="'+esc(t.desc)+'">'+esc(t.desc)+' '+moneyK(t.amount)+'</span>'));
-  h+='<div class="day'+(ds===refDate()?' today':'')+'"><div class="n"><span>'+d+'</span></div>'+evs.slice(0,3).join('')+(evs.length>3?'<span class="muted" style="font-size:10px;font-weight:700">+'+(evs.length-3)+' more</span>':'')+'</div>'}
+  const dayTips=[],dots=[];
+  occ.filter(o=>o.date===ds).forEach(o=>{const lab=(o.group==='income'?'+ ':'')+o.name+' '+moneyK(o.amount);dayTips.push(lab);dots.push('<i class="'+(o.group==='income'?'in':'bill')+'"></i>');evs.push('<span class="ev '+(o.group==='income'?'in':'bill'+(o.paid?' paid':''))+'" title="'+esc(lab)+'"><span class="en">'+(o.group==='income'?'+ ':'')+esc(o.name)+'</span> <span class="ea">'+moneyK(o.amount)+'</span></span>')});
+  tx.filter(t=>t.date===ds).forEach(t=>{const lab=t.desc+' '+(t.type==='income'?'+':'')+moneyK(t.amount);dayTips.push(lab);dots.push('<i class="tx"></i>');evs.push('<span class="ev tx" title="'+esc(lab)+'"><span class="en">'+esc(t.desc)+'</span> <span class="ea">'+(t.type==='income'?'+':'')+moneyK(t.amount)+'</span></span>')});
+  const tip=dayTips.join('\n');
+  h+='<div class="day click" data-action="calday" data-d="'+ds+'" title="'+esc(tip||'No entries')+'"><div class="n"><span>'+d+'</span></div>'+evs.slice(0,3).join('')+(evs.length>3?'<span class="muted more">+'+(evs.length-3)+' more</span>':'')+'<div class="dots" aria-hidden="true">'+dots.slice(0,4).join('')+(dots.length>4?'<span class="dc">+'+(dots.length-4)+'</span>':'')+'</div></div>'}
  const tail=(7-(first+dim)%7)%7;for(let i=0;i<tail;i++)h+='<div class="day out"></div>';
  h+='</div>';
  // weekly summary
@@ -1226,7 +1249,7 @@ VIEWS.debt=()=>{
  const total=sum(S.debts,d=>num(d.balance));const saved=r2(minOnly.totalInterest-res.totalInterest);
  const fmtMo=s=>s?MONTHS[monthOf(s)]+' '+yearOf(s):'Over 50 years';
  return pageHead('Debt Payoff Calculator','Compare Snowball, Avalanche and Custom payoff orders for up to 40 debts.','<button class="btn pri" data-action="adddebt" '+(S.debts.length>=40?'disabled':'')+'>+ Add Debt ('+S.debts.length+'/40)</button>')
- +'<div class="card" style="margin-bottom:16px"><div class="toolbar" style="margin:0"><div class="seg" id="stratSeg">'+[['snowball','❄ Snowball (smallest balance)'],['avalanche','⛰ Avalanche (highest APR)'],['custom','✎ Custom order']].map(x=>'<button class="'+(strat===x[0]?'on':'')+'" data-action="strategy" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="field" style="flex-direction:row;align-items:center;gap:8px"><label>Extra monthly payment</label><input type="number" id="debtExtra" data-debt="extra" value="'+esc(st.debtExtra)+'" style="width:120px"></div></div></div>'
+ +'<div class="card" style="margin-bottom:16px"><div class="toolbar" style="margin:0"><div class="seg" id="stratSeg">'+[['snowball','Snowball (smallest balance)'],['avalanche','⛰ Avalanche (highest APR)'],['custom','✎ Custom order']].map(x=>'<button class="'+(strat===x[0]?'on':'')+'" data-action="strategy" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><div class="field" style="flex-direction:row;align-items:center;gap:8px"><label>Extra monthly payment</label><input type="number" id="debtExtra" data-debt="extra" value="'+esc(st.debtExtra)+'" style="width:120px"></div></div></div>'
  +'<div class="grid g4"><div class="card kpi"><div class="lbl">Total Debt</div><div class="val">'+money(total)+'</div><div class="sm">'+S.debts.length+' debts</div></div>'
  +'<div class="card hero" style="padding:16px"><div class="lbl">Debt-Free Date</div><div class="big" style="font-size:28px">'+fmtMo(res.debtFree)+'</div><div style="font-weight:700;font-size:12.5px">'+res.months+' months · '+money(res.budget)+'/month</div></div>'
  +'<div class="card kpi"><div class="lbl">Total Interest</div><div class="val">'+money(res.totalInterest)+'</div><div class="sm">Minimums only: '+money(minOnly.totalInterest)+'</div></div>'
@@ -1426,6 +1449,11 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('[data-action]');if(!el)return;
  const a=el.getAttribute('data-action');const id=el.getAttribute('data-id');const k=el.getAttribute('data-k');
  if(a==='bgclose'&&e.target!==el)return;
+ if(a==='calday'){const ds=el.getAttribute('data-d');const rows=[];
+  occurrences().filter(o=>o.date===ds&&!o.skipped).forEach(o=>rows.push('<div class="li"><span class="ev '+(o.group==='income'?'in':'bill'+(o.paid?' paid':''))+'" style="margin:0">'+(o.group==='income'?'+ ':'')+esc(o.name)+'</span><span class="sp"></span><b>'+money(o.amount)+'</b></div>'));
+  S.transactions.filter(t=>t.date===ds).forEach(t=>rows.push('<div class="li"><span class="ev tx" style="margin:0">'+esc(t.desc)+'</span><span class="sp"></span><b>'+(t.type==='income'?'+':'')+money(t.amount)+'</b></div>'));
+  openModal('<h2>'+fmtDL(ds)+'</h2>'+(rows.length?'<div class="list">'+rows.join('')+'</div>':'<div class="empty">No income, bills or transactions on this day.</div>')+'<div class="acts"><button class="btn pri" data-action="closemodal">Close</button></div>');return}
+
  const A={
   menu:()=>{$('.side').classList.toggle('open')},
   help:()=>{drawerOpen=true;renderOverlay()},
@@ -1443,7 +1471,7 @@ document.addEventListener('click',e=>{
   import:()=>{$('#importFile').click()},
   savecopy:()=>downloadHtmlCopy(),
   nextyear:()=>{if(!confirmBox('Start '+(S.settings.year+1)+'? Closing account balances will become the new opening balances.'))return;
-    S.accounts.forEach(ac=>{ac.opening=accountBalance(ac)});S.settings.year=S.settings.year+1;S.settings.payAnchor=addMonths(S.settings.payAnchor||iso(S.settings.year,0,1),12);S.occurrences={};S.challenges.nospend={};save();UI.month=null;UI.payIdx=null;UI.calMonth=null;render();toast('Welcome to '+S.settings.year)},
+    S.accounts.forEach(ac=>{ac.opening=accountBalance(ac)});S.balanceSince=refDate();S.settings.year=S.settings.year+1;S.settings.payAnchor=addMonths(S.settings.payAnchor||iso(S.settings.year,0,1),12);S.occurrences={};S.challenges.nospend={};save();UI.month=null;UI.payIdx=null;UI.calMonth=null;render();toast('Welcome to '+S.settings.year)},
   addacct:()=>acctModal(),
   editacct:()=>acctModal(acct(id)),
   delacct:()=>{if(!confirmBox('Delete this account?'))return;S.accounts=S.accounts.filter(x=>x.id!==id);save();render()},
