@@ -338,7 +338,7 @@ function blankState(){
 }
 function catByName(name,group){return S.categories.find(c=>c.name===name&&(!group||c.group===group))}
 function sampleState(){
- const s=blankState();s.demo=true;s.settings.demoAsOf='2027-12-31';s.settings.payAnchor='2027-01-01';
+ const s=blankState();s.demo=true;s.settings.demoAsOf='2027-03-18';s.settings.payAnchor='2027-01-01';
  s.people=[{id:'p1',name:'Alex'},{id:'p2',name:'Sam'},{id:'p3',name:'Jordan'}];
  const C=(n,g)=>{const c=s.categories.find(x=>x.name===n&&(!g||x.group===g));return c?c.id:s.categories[0].id};
  s.accounts=[
