@@ -451,7 +451,7 @@ function sampleState(){
  ];
  (function(){const asOf=s.settings.demoAsOf;let sd=77;const rr=()=>{sd=(sd*1103515245+12345)%2147483648;return sd/2147483648};
  const saveS=S;S=s;
- s.recurring.forEach(r=>{genDates(r,2027).forEach(d=>{if(d<=asOf){let amt=r.amount;if(r.varying)amt=r2(r.amount*(0.85+rr()*0.3));s.occurrences[r.id+'|'+d]={paid:true,paidDate:d,amount:r.varying?amt:undefined};if(!r.varying)delete s.occurrences[r.id+'|'+d].amount}})});
+ s.recurring.forEach(r=>{genDates(r,2027).forEach(d=>{if(true){ /* full-year sample: later months are recorded too, shown as upcoming until their date */let amt=r.amount;if(r.varying)amt=r2(r.amount*(0.85+rr()*0.3));s.occurrences[r.id+'|'+d]={paid:true,paidDate:d,amount:r.varying?amt:undefined};if(!r.varying)delete s.occurrences[r.id+'|'+d].amount}})});
  S=saveS})();
  s.notes={'2027-0':'Set up sinking funds and review subscriptions.','2027-1':'Car insurance renews this quarter.'};
  s.checklist={year:true,people:true,accounts:true,categories:true};
@@ -531,7 +531,7 @@ function occurrences(){
   const key=r.id+'|'+d;const o=S.occurrences[key]||{};
   if(o.deleted)return;
   const date=o.date||d;
-  list.push({key,rid:r.id,baseDate:d,date,name:o.name||r.name,group:r.group,categoryId:o.categoryId||r.categoryId,accountId:o.accountId||r.accountId,toAccountId:r.toAccountId||'',personId:o.personId!=null?o.personId:r.personId,amount:o.amount!=null?o.amount:r.amount,plannedAmount:r.amount,varying:!!r.varying,paid:!!o.paid,paidDate:o.paidDate||null,skipped:!!o.skipped,edited:!!(o.amount!=null||o.date)});
+  list.push({key,rid:r.id,baseDate:d,date,name:o.name||r.name,group:r.group,categoryId:o.categoryId||r.categoryId,accountId:o.accountId||r.accountId,toAccountId:r.toAccountId||'',personId:o.personId!=null?o.personId:r.personId,amount:o.amount!=null?o.amount:r.amount,plannedAmount:r.amount,varying:!!r.varying,paid:!!o.paid&&!(S.demo&&S.settings.demoAsOf&&(o.paidDate||date)>refDate()),recorded:!!o.paid,paidDate:o.paidDate||null,skipped:!!o.skipped,edited:!!(o.amount!=null||o.date)});
  })});
  list.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
  OCC_CACHE=list;return list;
@@ -546,7 +546,7 @@ function statusTag(o){const s=occStatus(o);return s==='paid'?'<span class="tag p
 */
 function actualEvents(){
  const ev=[];
- occurrences().forEach(o=>{if(!o.paid||o.skipped)return;
+ occurrences().forEach(o=>{if(!o.recorded||o.skipped)return;
   const kind=o.group==='income'?'income':o.group==='savings'?'saving':o.group==='debts'?'debt':'spend';
   ev.push({src:'occ',id:o.key,date:o.paidDate||o.date,name:o.name,kind,group:o.group,categoryId:o.categoryId,accountId:o.accountId,toAccountId:o.toAccountId,personId:o.personId,amount:o.amount,tag:kind==='spend'?((cat(o.categoryId)||{}).tag||'need'):kind});
  });
@@ -591,7 +591,7 @@ function accountBalance(a,upto){
 function actualEventsAll(){
  // includes events outside the budget year (e.g. after rollover keeps history)
  const ev=[];
- occurrences().forEach(o=>{if(!o.paid||o.skipped)return;const kind=o.group==='income'?'income':o.group==='savings'?'saving':o.group==='debts'?'debt':'spend';ev.push({date:o.paidDate||o.date,kind,accountId:o.accountId,toAccountId:o.toAccountId,amount:o.amount})});
+ occurrences().forEach(o=>{if(!o.recorded||o.skipped)return;const kind=o.group==='income'?'income':o.group==='savings'?'saving':o.group==='debts'?'debt':'spend';ev.push({date:o.paidDate||o.date,kind,accountId:o.accountId,toAccountId:o.toAccountId,amount:o.amount})});
  S.transactions.forEach(t=>{const g=catGroup(t.categoryId);let kind=t.type==='income'?'income':t.type==='transfer'?'transfer':g==='savings'?'saving':g==='debts'?'debt':'spend';ev.push({date:t.date,kind,accountId:t.accountId,toAccountId:t.toAccountId||'',amount:t.amount})});
  return ev;
 }
